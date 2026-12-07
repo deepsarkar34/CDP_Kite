@@ -8,7 +8,7 @@ beforeEach(() => useDemo.getState().reset());
 
 describe('beat engine', () => {
   it('has the 15 screens from the spec, steps 0 to 14, in order', () => {
-    expect(STEPS.map(s => s.id)).toEqual(['scene', 'capture', 'engineer', 'models', 'streams', 'model', 'identity', 'profile', 'insights', 'segments', 'nbe', 'activation', 'acts', 'safety', 'outcome']);
+    expect(STEPS.map(s => s.id)).toEqual(['scene', 'capture', 'engineer', 'models', 'streams', 'model', 'identity', 'profile', 'insights', 'segments', 'nbe', 'activation', 'acts', 'safety', 'patient360']);
     expect(BEATS).toHaveLength(STEPS.reduce((a, s) => a + s.notes.length, 0));
     STEPS.forEach(s => { expect(s.say.length).toBeGreaterThan(10); expect(s.notes.length).toBeGreaterThan(0); });
   });
@@ -29,7 +29,7 @@ describe('beat engine', () => {
   });
 
   it('gives Data 360 roughly 60% of the beats', () => {
-    const d360 = new Set([...demo.zones.find(z => z.key === 'd360')!.steps, ...demo.zones.find(z => z.key === 'activation')!.steps]);
+    const d360 = new Set(demo.zones.find(z => z.key === 'd360')!.steps);
     const share = BEATS.filter(b => d360.has(b.step)).length / BEATS.length;
     expect(share).toBeGreaterThanOrEqual(0.55);
     expect(share).toBeLessThanOrEqual(0.65);
@@ -69,11 +69,38 @@ describe('numbers match the spec', () => {
     expect(demo.segments.overlap.n).toBe(9);
     expect(demo.segments.list.filter(s => s.maria).map(s => s.name)).toEqual(['Approval pending too long', 'No caregiver confirmed']);
   });
-  it('pilot dashboard', () => {
-    const [a, b, c] = demo.outcome.kpis;
-    expect([a.before, a.after, b.before, b.after]).toEqual([28, 19, 11, 7]);
-    expect(c.change).toBe('down 30%');
-    expect(demo.outcome.timeline.map(t => t[0])).toEqual(['Day 12', 'Day 15', 'Day 16', 'Day 21']);
+  it('step 14: Patient 360 on day 21', () => {
+    const x = demo.patient360;
+    expect(x.sections.map(sec => sec.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const oc = x.sections.find(sec => sec.key === 'outcome')!;
+    expect(oc.risk).toMatchObject({ before: 0.78, after: 0.31 });
+    expect(oc.done).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(x.strip.items).toEqual([['Drop-off before infusion', '28%', '19%'], ['Typical approval days', '11', '7'], ['Case manager routine update time', '', 'down 30%']]);
+    expect(x.sections.find(sec => sec.key === 'segments')!.rows).toEqual([
+      ['Approval pending too long', 'Entered day 8', 'Left day 15'], ['No caregiver confirmed', 'Entered day 3', 'Left day 16'], ['Waiting for cells', 'From day 21', 'Now'],
+    ]);
+    expect(x.sections.find(sec => sec.key === 'decisions')!.rows!.map(r => r[0])).toEqual(['Day 12', 'Day 13', 'Day 16']);
+  });
+});
+
+describe('journey and navigation', () => {
+  it('has 11 journey steps in four phases', () => {
+    expect(demo.journey.steps).toHaveLength(11);
+    expect(demo.journey.phases.flatMap(p => p.steps)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(demo.journey.phases.map(p => p.key)).toEqual(['A', 'B', 'C', 'D']);
+  });
+  it('step 0: steps 1-5 done, 6-7 here, 8-11 ahead', () => {
+    expect([demo.scene.done, demo.scene.here, demo.scene.future]).toEqual([[1, 2, 3, 4, 5], [6, 7], [8, 9, 10, 11]]);
+    expect(demo.scene.pins).toEqual(['Approval pending 12 days', 'No caregiver confirmed']);
+  });
+  it('groups steps by platform, every step exactly once, NBE attached to Data 360', () => {
+    const all = demo.zones.flatMap(z => [...z.steps, ...(z.attached?.steps ?? [])]).sort((a, b) => a - b);
+    expect(all).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    const d = demo.zones.find(z => z.key === 'd360')!;
+    expect(d.steps).toEqual([4, 5, 6, 7, 8, 9, 11]);
+    expect(d.attached!.steps).toEqual([10]);
+    expect(d.attached!.label).toBe('Next best experience layer (proposed)');
+    expect(demo.zones.find(z => z.key === 'outcome')!.steps).toEqual([13, 14]);
   });
 });
 

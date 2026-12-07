@@ -17,6 +17,8 @@ const expect = (cond, msg) => { if (!cond) errors.push(msg); };
 page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`console ${m.type()}: ${m.text()}`); });
 const stage = () => page.locator('.stage').innerText();
+// Map buttons by step number (the map is grouped by platform, so DOM order is not step order).
+const stepBtn = (pg, n) => pg.locator('.step').filter({ has: pg.locator('.n', { hasText: new RegExp(`^${String(n).padStart(2, '0')}$`) }) });
 
 await page.goto(url);
 await page.waitForTimeout(600);
@@ -59,7 +61,7 @@ expect((await stage()).includes('9 patients in both, including Maria'), 'Segment
 await page.screenshot({ path: `${out}/segments-overlap.png` });
 
 // Next best experience (step 10): click it on the map, then play all beats.
-await page.locator('.step').nth(10).click();
+await stepBtn(page, 10).click();
 await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(6500);
 t = await stage();
 expect(t.includes('Today') && t.includes('Tomorrow') && t.includes('Held'), 'NBE: today, tomorrow, held');
@@ -77,6 +79,38 @@ expect(!(await stage()).includes("about to stall"), 'Say line is not on the main
 await page.screenshot({ path: `${out}/notes-panel.png` });
 await page.keyboard.press('n');
 
+// Step 0: journey version, no flow overview, no signal cards.
+await page.keyboard.press('r'); await page.keyboard.press('0'); await page.waitForTimeout(3800);
+t = await stage();
+expect(t.includes('You are here') && t.includes('Will she get here?') && t.includes('What Kite can see today'), 'Step 0: journey line and what Kite can see');
+expect(!/flow we will follow/i.test(t) && !new RegExp('stall' + 'ing', 'i').test(t), 'Step 0: no flow overview, no old signal tags');
+expect((await page.locator('.cj-node.here').count()) === 2 && (await page.locator('.cj-node.done').count()) === 5, 'Step 0: 5 done, 2 here');
+await page.screenshot({ path: `${out}/step0-journey.png` });
+
+// Navigation: active platform group lights up on every step; labels are not cut off.
+for (let s = 0; s < 15; s++) {
+  await stepBtn(page, s).click(); await page.waitForTimeout(150);
+  const litHasCur = await page.evaluate(() => !!document.querySelector('.zone.lit .step[aria-current="step"]'));
+  expect(litHasCur, `Nav: step ${s} is inside a lit group`);
+  const dims = await page.locator('.zone.dim').count();
+  expect(dims >= 5, `Nav: other groups dimmed on step ${s}`);
+}
+const cut = await page.evaluate(() => [...document.querySelectorAll('.zone-name')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent));
+expect(cut.length === 0, `Nav: truncated labels ${cut}`);
+const d360 = await page.locator('.zone.pf-d360 .step .n').allInnerTexts();
+expect(d360.join(',') === '04,05,06,07,08,09,11', `Nav: Data 360 group is ${d360}`);
+
+// Step 14: ten sections in order, nav follows the section being built.
+await page.keyboard.press('End'); await page.waitForTimeout(450 + 1300 * 1.5);
+expect(await page.locator('.zone.pf-dbx.lit').count() === 1, 'Step 14: Databricks group lit while section 2 builds');
+await page.waitForTimeout(1300 * 9 + 800);
+t = await stage();
+expect(t.includes('0.31') && t.includes('Kite saw it happen in one place') && t.includes('Illustrative'), 'Step 14: outcome, closing line and strip');
+expect((await page.locator('.p360 .p360-sec, .p360-sec').count()) >= 9, 'Step 14: sections rendered');
+expect(await page.locator('.cj').count() === 1, 'Step 14: journey line reused');
+expect(await page.locator('.zone.pf-outcome.lit').count() === 1, 'Step 14: back to the Outcomes group when done');
+await page.screenshot({ path: `${out}/step14-patient360.png`, fullPage: true });
+
 // Narrow screen and reduced motion: finished states at once, no sideways scroll on any step.
 const narrow = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 narrow.on('pageerror', e => errors.push(`pageerror (narrow): ${e.message}`));
@@ -85,7 +119,7 @@ await narrow.goto(url); await narrow.bringToFront(); await narrow.waitForTimeout
 await narrow.keyboard.press('9'); await narrow.waitForTimeout(500);
 expect((await narrow.locator('.stage').innerText()).includes('Includes Maria Delgado'), 'Reduced motion: segment finished at once');
 for (let s = 0; s < 15; s++) {
-  await narrow.locator('.step').nth(s).click(); await narrow.waitForTimeout(250);
+  await stepBtn(narrow, s).click(); await narrow.waitForTimeout(250);
   const overflow = await narrow.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow <= 1, `Narrow: step ${s} scrolls sideways by ${overflow}px`);
 }

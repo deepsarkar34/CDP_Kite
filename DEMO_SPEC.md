@@ -1,4 +1,4 @@
-<!-- Source of truth for this demo. Saved verbatim from the request. <KITE_REPO> is deepsarkar34/CDP_Kite. -->
+<!-- Source of truth for this demo. Original request, updated with the round 2 changes (platform colours, navigation, step 0 journey, step 14 Patient 360). <KITE_REPO> is deepsarkar34/CDP_Kite. -->
 
 # Task: Build the Kite CAR-T Patient 360 demo by adapting the Regeneron demo
 
@@ -22,15 +22,42 @@
 - Maria, 64, relapsed multiple myeloma, referred to an ATC for anito-cel 12 days ago.
 - David, her son and caregiver.
 - Tom, a different patient 9 days after infusion (used only in step 13).
+- Care team (synthetic): referring oncologist Dr. Alan Reyes (community practice); ATC Bayview Cancer Institute, 140 miles away; case manager Priya Shah (Kite Konnect). David lives in Phoenix, AZ.
+
+## Platform colours (navigation, step headers, final recap)
+- Kite source systems: slate grey
+- Databricks: pink/magenta
+- Salesforce Data 360: purple
+- Next best experience layer (proposed): orange
+- Kite's tools (Kite Konnect, Marketing Cloud, Tableau; Veeva greyed): blue
+- Story and Outcomes groups: neutral cyan
+
+## Navigation
+Steps are grouped by platform in the top navigation (step numbers are not changed):
+- Story: 00 Scene
+- Capture (Kite source systems): 01 Capture
+- Databricks: 02 Engineer, 03 AI and models
+- Salesforce Data 360: 04 Streams, 05 Data model, 06 Identity, 07 Profile, 08 Insights, 09 Segments, 11 Activation
+- Next best experience layer (proposed): 10 Next best experience, shown as a loop attached above the Data 360 group, not as a stage in the left-to-right line
+- Where it acts (Kite's tools): 12 Where it acts
+- Outcomes: 13 Safety, 14 Patient 360
+No group label is truncated. The active step's button and its whole platform group are highlighted in the platform colour; the other groups are dimmed. Each step also shows a platform chip above its heading.
 
 ## Screens
-Step 0 – Setting the scene: Maria's story card and a map of the flow. Say: "Maria has been referred, and she's about to stall."
+Step 0 – Setting the scene (Maria's CAR-T journey, day 12). No flow overview screen and no separate signal cards.
+- Compact patient header: Maria Delgado, 64, relapsed multiple myeloma, anito-cel, Bayview Cancer Institute (ATC, 140 miles), caregiver David Delgado (son, Phoenix AZ).
+- Main visual: the 11-step CAR-T journey line in four phases (A Diagnosis, B Referral, C Getting to treatment, D Treatment and after): 1 Diagnosed with myeloma or lymphoma, 2 Treated by the local oncologist, 3 Cancer returns or stops responding, 4 Oncologist considers CAR-T, 5 Refers patient to an ATC, 6 ATC evaluation and caregiver plan, 7 Insurance approval, 8 Cell collection (apheresis), 9 Cells made; bridging if needed, 10 Conditioning and infusion, 2 week stay, 11 Home; follow up for up to 15 years. Steps 1–5 done; steps 6–7 "You are here", pulsing amber, with pins "Approval pending 12 days" and "No caregiver confirmed"; steps 8–11 greyed, "Will she get here?".
+- "What Kite can see today", separate unconnected boxes with grey source tags: journey steps 1–3 "At the local oncologist. Kite can't see this."; journey steps 4–7 "Kite Konnect: referral, approval status, case notes"; "Marketing Cloud: 1 email opened in 14 days"; "Web and patient programs: David's support form, nurse navigator call".
+- Closing line: "Kite's goal: see Maria's whole journey in one place, and act before she stalls. The next 14 steps show how."
+- The journey line is a reusable component; step 14 uses it again.
+- Say (presenter notes only): "Maria has been referred, and she's about to stall."
 
 Step 1 – Capture: four sources arrive, with health data fields flagged.
 - Kite Konnect: enrollment, assigned ATC, journey stage, milestone dates, case manager, case notes
 - Marketing Cloud: email opens and clicks
 - Web and patient programs: support-page form from David, nurse navigator call
 - Consent records
+- Presenter note (Notes panel only): "Follow along at the top: Maria's data goes from capture, through Databricks, into Data 360, gets a decision, and lands in Kite's tools."
 
 Step 2 – Databricks, land, govern, engineer: AWS Glue → Delta Lake Bronze → Silver → Gold via Lakeflow pipelines. Unity Catalog tags and masks health data. A data quality check catches Maria's duplicate enrollment. Delta time travel shows her record "as of day 12."
 
@@ -76,19 +103,33 @@ Step 12 – Where it acts, three panels:
 
 Step 13 – Safety routing: Tom replies to a follow-up survey "Fever since yesterday." AI flags a possible side effect → safety team intake, case manager alerted. Never used for marketing.
 
-Step 14 – Outcome and learning: day 15 approval clears, day 16 David confirms, day 21 cell collection booked. Pilot dashboard (label "Illustrative"): drop-off before infusion 28% → 19%; median approval days 11 → 7; case manager routine update time down 30%. Outcomes flow back to Databricks to retrain. Measured before vs after. No holdout group.
+Step 14 – Maria's Patient 360, day 21 (replaces "Outcome and learning"). Step 7 is day 12, before anything happened; step 14 is day 21, what Kite did and what changed. Maria at the centre; ten sections animate in once on entering the step (with a Replay control), in demo order, each tagged with the step(s) it came from and in its platform colour. While a section animates in, it and its platform group in the navigation are highlighted.
+1. Sources (step 1, grey): Kite Konnect, Marketing Cloud, web and patient programs, consent.
+2. Databricks signals (steps 2–3, pink): duplicate removed; caregiver not confirmed and prior authorization delay read from case notes; risk 0.78.
+3. Identity (step 6, purple): 4 records → 1 Maria; 2 → 1 David, linked as caregiver.
+4. Profile (step 7, purple): who she is; care team (Dr. Alan Reyes, community practice; Bayview Cancer Institute, 140 miles; Priya Shah, Kite Konnect; David, now confirmed); consent: email yes (David), phone yes, SMS no. Note: "Care team shown for context only; patient data is never used to target HCPs."
+5. Insights (step 8, purple): approval pending 12 days → cleared day 15.
+6. Segments (step 9, purple): Approval pending too long entered day 8, left day 15; No caregiver confirmed entered day 3, left day 16; Waiting for cells from day 21.
+7. Decisions (step 10, orange): case manager call day 12; caregiver kit to David day 13; education email held, then released day 16.
+8. Actions delivered (steps 11–12, purple then blue): Data 360 sent the actions; case manager task completed in Kite Konnect; David's Marketing Cloud journey completed.
+9. Outcome (blue): the step 0 journey line with steps 6, 7 and 8 complete; drop-off risk 0.78 → 0.31, recalculated in Databricks after outcomes flowed back.
+10. Closing line: "Maria is back on the path to infusion, and Kite saw it happen in one place."
+Bottom strip labelled "Illustrative": drop-off before infusion 28% → 19%; typical approval days 11 → 7; case manager routine update time down 30%. Measured before vs after. No holdout group is used (and the word is not shown, see Done when).
+Wording note: "median" is written as "typical" on screen, because "median" contains a forbidden search term.
 
 Put each step's "Say" line in a presenter notes panel, not on the main screen.
 
 ## Must NOT appear anywhere
-Snowflake, Cortex, Snowpark, Regeneron, Dr. Ortiz, Tiger Analytics, holdout or control groups, paid media or media activation, product promotion to patients, Salesforce CRM as the field tool (Kite uses Veeva), real Kite data.
+Snowflake, Cortex, Snowpark, Regeneron, Dr. Ortiz, Tiger Analytics, holdout or control groups, paid media or media activation, product promotion to patients, Salesforce CRM as the field tool (Kite uses Veeva), "Stalling" tags on step 0, real Kite data.
 
 ## Terminology
 "Kite Konnect" (not Kite Connect). "ATC" = Authorized Treatment Center. "Data 360" (not Data Cloud). "anito-cel" lowercase in running text. Keep Data 360 feature names generic and accurate; do not imitate the real Salesforce UI pixel for pixel.
 
 ## Done when
-1. All 15 screens (steps 0–14) render with forward/back and keyboard navigation, and there are no console errors.
+1. All 15 screens (steps 0–14) render; the flow overview screen is gone and step 0 shows the journey version; with forward/back and keyboard navigation, and there are no console errors.
 2. Every number matches this spec and comes from the data file.
-3. A code search for Snowflake, Cortex, Regeneron, Ortiz, Tiger, holdout, media returns nothing (outside DEMO_SPEC.md).
+3. A code search for Snowflake, Cortex, Regeneron, Ortiz, Tiger, holdout, media and Stalling returns nothing (outside DEMO_SPEC.md).
+3a. Navigation groups match the Navigation section, labels are not truncated, and the active platform group highlights on every step.
+3b. Step 14 animates its 10 sections in order, with step tags and platform colours, and reuses the journey line.
 4. The README explains how to run the demo locally.
 5. Branch feat/kite-demo-v1 is pushed and a pull request to main is open. Reply with the PR link and a one-paragraph summary of what changed from the Regeneron demo.

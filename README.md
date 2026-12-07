@@ -47,8 +47,8 @@ The "Say" line for each step lives only in the notes panel and the presenter win
 
 | Step | Screen | Zone |
 |---|---|---|
-| 0 | Setting the scene | Story |
-| 1 | Capture | Capture |
+| 0 | Setting the scene: Maria's CAR-T journey, day 12 | Story |
+| 1 | Capture | Capture (Kite source systems) |
 | 2 | Land, govern, engineer | Databricks |
 | 3 | AI and models | Databricks |
 | 4 | Data streams and patient space | Data 360 |
@@ -57,11 +57,13 @@ The "Say" line for each step lives only in the notes panel and the presenter win
 | 7 | Unified profile | Data 360 |
 | 8 | Calculated insights | Data 360 |
 | 9 | Segments | Data 360 |
-| 10 | Next best experience | Next best experience layer (proposed) |
-| 11 | Activation | Data 360 activation |
-| 12 | Where it acts | Kite Konnect, Marketing Cloud, Tableau |
-| 13 | Safety routing | Where it acts |
-| 14 | Outcome and learning | Outcomes |
+| 10 | Next best experience | Next best experience layer (proposed), attached to Data 360 |
+| 11 | Activation | Data 360 |
+| 12 | Where it acts | Where it acts (Kite's tools) |
+| 13 | Safety routing | Outcomes |
+| 14 | Maria's Patient 360, day 21 | Outcomes |
+
+The top navigation groups steps by platform, one colour each: Kite source systems grey, Databricks pink, Data 360 purple, next best experience orange, Kite's tools blue. The active step's whole group lights up and the rest dim. On step 14 the navigation follows the section being built.
 
 ## Checks
 

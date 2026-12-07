@@ -20,14 +20,15 @@ import { NextBest } from './stages/NextBest';
 import { Activation } from './stages/Activation';
 import { WhereItActs } from './stages/WhereItActs';
 import { Safety } from './stages/Safety';
-import { Outcome } from './stages/Outcome';
+import { Patient360 } from './stages/Patient360';
+import { platformOfStep, platformLabel, type Zone } from './platforms';
 import { NotesPanel } from './presenter/NotesPanel';
 
-export const STAGES: ComponentType<StageProps>[] = [Scene, Capture, Engineer, Models, Streams, DataModel, Identity, Profile, Insights, Segments, NextBest, Activation, WhereItActs, Safety, Outcome];
+export const STAGES: ComponentType<StageProps>[] = [Scene, Capture, Engineer, Models, Streams, DataModel, Identity, Profile, Insights, Segments, NextBest, Activation, WhereItActs, Safety, Patient360];
 
 export default function App() {
   useKeyboard();
-  const { beat, deepDive, consent, next, prev, jumpStep, toggleDeepDive, toggleConsent, toggleNotes, notesOpen } = useDemo();
+  const { beat, deepDive, consent, next, prev, jumpStep, toggleDeepDive, toggleConsent, toggleNotes, notesOpen, focus } = useDemo();
   const b = BEATS[beat];
   const Stage = STAGES[b.step];
   const stepBeats = STEPS[b.step].notes.length;
@@ -37,6 +38,9 @@ export default function App() {
   const stageRef = useRef<HTMLElement>(null);
   useEffect(() => { stageRef.current?.scrollTo({ top: 0 }); }, [b.step]);
   const maria = P.maria;
+  const platform = platformOfStep(b.step);
+  // Highlighted platforms: the current step's, or what the Patient 360 recap is building right now.
+  const lit = focus ?? [platform];
 
   return (
     <div className="app">
@@ -56,19 +60,14 @@ export default function App() {
         </header>
 
         <nav className="map" aria-label="Flow">
-          {demo.zones.map(z => (
-            <div key={z.key} className={`zone z-${z.key}`} style={{ flexGrow: z.steps.length }}>
-              <div className="zone-name" title={z.label}>{z.label}</div>
-              <div className="zone-steps">
-                {z.steps.map(i => (
-                  <button key={i} className={`step ${i < b.step ? 'done' : ''}`} aria-current={i === b.step ? 'step' : undefined} onClick={e => { jumpStep(i); e.currentTarget.blur(); }} title={STEPS[i].title}>
-                    <span className="n">{String(i).padStart(2, '0')}</span>
-                    <span className="t">{STEPS[i].short}</span>
-                    {i === b.step && <span className="prog" style={{ width: `${((b.local + 1) / stepBeats) * 100}%` }} />}
-                  </button>
-                ))}
-              </div>
+          {demo.zones.map(z => z.attached ? (
+            <div key={z.key} className="zone-stack" style={{ flexGrow: z.steps.length }}>
+              <ZoneBox z={z.attached} lit={lit} cur={b.step} local={b.local} stepBeats={stepBeats} jump={jumpStep} attached />
+              <span className="loop-link" aria-hidden>⟲ {z.attached.link}</span>
+              <ZoneBox z={z} lit={lit} cur={b.step} local={b.local} stepBeats={stepBeats} jump={jumpStep} />
             </div>
+          ) : (
+            <ZoneBox key={z.key} z={z} lit={lit} cur={b.step} local={b.local} stepBeats={stepBeats} jump={jumpStep} />
           ))}
         </nav>
       </div>
@@ -77,6 +76,7 @@ export default function App() {
         <AnimatePresence mode="wait">
           <motion.div key={b.step} className="stage-inner"
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: reduced ? 0 : 0.3, ease: 'easeOut' }}>
+            <div className={`phase-chip pf-${platform}`}><span className="sw" />{platformLabel(platform)}</div>
             <Stage local={b.local} deep={deepDive} consent={consent} />
           </motion.div>
         </AnimatePresence>
@@ -96,6 +96,25 @@ export default function App() {
         <button className="btn" onClick={prev} disabled={beat === 0}>Back</button>
         <button className="btn primary" onClick={next} disabled={beat === BEATS.length - 1}>Next ↗</button>
       </footer>
+    </div>
+  );
+}
+
+function ZoneBox({ z, lit, cur, local, stepBeats, jump, attached }: { z: Zone; lit: string[]; cur: number; local: number; stepBeats: number; jump: (i: number) => void; attached?: boolean }) {
+  const on = lit.includes(z.platform);
+  return (
+    <div className={`zone pf-${z.platform} ${on ? 'lit' : 'dim'} ${attached ? 'attached' : ''}`} style={{ flexGrow: z.steps.length }}>
+      <div className="zone-name">{z.label}</div>
+      <div className="zone-steps">
+        {z.steps.map(i => (
+          <button key={i} className={`step ${i === cur ? 'cur' : ''}`} aria-current={i === cur ? 'step' : undefined}
+            onClick={e => { jump(i); e.currentTarget.blur(); }} title={STEPS[i].title}>
+            <span className="n">{String(i).padStart(2, '0')}</span>
+            <span className="t">{STEPS[i].short}</span>
+            {i === cur && <span className="prog" style={{ width: `${((local + 1) / stepBeats) * 100}%` }} />}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

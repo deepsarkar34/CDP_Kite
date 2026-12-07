@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const spec = readFileSync(join(root, 'DEMO_SPEC.md'), 'utf8');
-const terms = spec.match(/code search for (.+?) returns nothing/)[1].split(',').map(t => t.trim()).filter(Boolean);
+const terms = spec.match(/code search for (.+?) returns nothing/)[1].split(/,| and /).map(t => t.trim()).filter(Boolean);
 const SKIP = new Set(['node_modules', 'dist', '.git', 'artifacts', 'DEMO_SPEC.md', 'package-lock.json']);
 
 function files(dir) {
