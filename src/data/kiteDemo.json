@@ -1,0 +1,1585 @@
+{
+  "meta": {
+    "client": "Kite",
+    "title": "Patient 360 walkthrough",
+    "banner": "Synthetic data only",
+    "bannerLong": "Synthetic data only. Every person, record and number in this demo is invented for illustration. No real Kite data.",
+    "stackLabel": "Databricks + Salesforce Data 360",
+    "consentLabel": "David email consent",
+    "targetMinutes": 16
+  },
+  "persona": {
+    "maria": {
+      "name": "Maria Delgado",
+      "short": "Maria",
+      "initials": "MD",
+      "age": 64,
+      "condition": "Relapsed multiple myeloma",
+      "therapy": "anito-cel",
+      "referredDaysAgo": 12,
+      "kiteKonnectId": "KK-104233",
+      "atc": "Bayview Cancer Institute",
+      "atcMiles": 140,
+      "caseManager": "Alicia Romero",
+      "home": "Fresno, CA"
+    },
+    "david": {
+      "name": "David Delgado",
+      "short": "David",
+      "initials": "DD",
+      "relation": "Son and caregiver",
+      "lives": "Out of state (Phoenix, AZ)"
+    },
+    "tom": {
+      "name": "Tom Becker",
+      "short": "Tom",
+      "initials": "TB",
+      "daysAfterInfusion": 9
+    }
+  },
+  "zones": [
+    {
+      "key": "story",
+      "label": "Story",
+      "steps": [
+        0
+      ]
+    },
+    {
+      "key": "capture",
+      "label": "Capture",
+      "steps": [
+        1
+      ]
+    },
+    {
+      "key": "databricks",
+      "label": "Databricks",
+      "steps": [
+        2,
+        3
+      ]
+    },
+    {
+      "key": "d360",
+      "label": "Salesforce Data 360",
+      "steps": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "key": "nbe",
+      "label": "Next best experience layer (proposed)",
+      "steps": [
+        10
+      ]
+    },
+    {
+      "key": "activation",
+      "label": "Data 360 activation",
+      "steps": [
+        11
+      ]
+    },
+    {
+      "key": "acts",
+      "label": "Where it acts",
+      "steps": [
+        12,
+        13
+      ]
+    },
+    {
+      "key": "outcome",
+      "label": "Outcomes",
+      "steps": [
+        14
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "scene",
+      "title": "Setting the scene",
+      "short": "Scene",
+      "say": "Maria has been referred, and she's about to stall.",
+      "status": "Referred 12 days ago. Nobody has noticed she is stalling.",
+      "notes": [
+        "Meet Maria Delgado, 64, relapsed multiple myeloma. Twelve days ago her oncologist referred her to an Authorized Treatment Center for anito-cel. Her son David wants to help, but he lives out of state. Say it plainly: Maria has been referred, and she's about to stall.",
+        "This is the flow we will follow for the next fifteen minutes. Capture, Databricks to engineer the data and run the models, Data 360 to build one profile and the segments, a proposed next best experience layer that decides what to do, activation, and the outcome flowing back. Most of our time is in Data 360."
+      ]
+    },
+    {
+      "id": "capture",
+      "title": "Capture",
+      "short": "Capture",
+      "say": "Four systems each hold a piece of Maria and David. None of them sees the whole picture.",
+      "status": "Pieces of Maria in four systems, none linked.",
+      "notes": [
+        "Four sources arrive. Kite Konnect, the patient services portal on Salesforce, holds enrollment, her ATC, journey stage, milestones, her case manager and case notes. Marketing Cloud has email opens and clicks. The web and patient programs give us David's support-page form and a nurse navigator call. And the consent records.",
+        "The tagged fields are health data: diagnosis, journey stage, milestones, case notes and the nurse call topic. They are flagged at the door, and that flag travels with the data all the way through."
+      ]
+    },
+    {
+      "id": "engineer",
+      "title": "Databricks: land, govern, engineer",
+      "short": "Engineer",
+      "say": "Databricks is where the data is landed, governed and made trustworthy.",
+      "status": "Gold tables ready. Duplicate enrollment caught and retired.",
+      "notes": [
+        "AWS Glue lands the raw exports. Lakeflow pipelines move them from Bronze, exactly as received, to Silver, cleaned and standardized, to Gold, the patient journey tables Data 360 will use.",
+        "On the way to Silver a data quality check catches something: Maria was enrolled twice in Kite Konnect. Same date of birth, same ATC, two IDs. One is kept and one is retired, so Data 360 never sees the duplicate.",
+        "Unity Catalog tags every health data column and masks it for anyone outside patient services. And Delta time travel lets us see Maria's record exactly as it was on day 12, which is what auditors and model builders need."
+      ]
+    },
+    {
+      "id": "models",
+      "title": "Databricks: AI and models",
+      "short": "AI and models",
+      "say": "A case note nobody had time to read says Maria is at risk. The model says the same thing.",
+      "status": "Drop-off risk 0.78 (high). Delay reason: payer prior authorization.",
+      "notes": [
+        "Here is the case note: son may help but works out of state; insurer asked for more documents. Databricks AI Functions read it. ai_extract pulls out the caregiver status and ai_classify labels the delay reason. Caregiver not confirmed. Delay: payer prior authorization.",
+        "The drop-off risk model, tracked in MLflow, scores Maria at 0.78, which is high. The three drivers: 12 days with approval pending, no confirmed caregiver, and 140 miles to her ATC. The score goes to Data 360 with the Gold tables."
+      ]
+    },
+    {
+      "id": "streams",
+      "title": "Data 360: data streams and patient space",
+      "short": "Streams",
+      "say": "No copies, no extra pipelines. The Gold tables show up in Data 360 as data streams.",
+      "status": "Seven Gold tables streaming into the patient data space.",
+      "notes": [
+        "The Gold Delta tables arrive in Data 360 with zero copy. They are read where they live in Databricks and appear as data streams, so there is no second copy of health data to secure.",
+        "They land in a dedicated patient data space. The HCP and account space is separate and locked: patient data cannot be seen there, and field teams never see patient data."
+      ]
+    },
+    {
+      "id": "model",
+      "title": "Data 360: data model",
+      "short": "Data model",
+      "say": "We give every field a meaning Data 360 understands, plus three objects for the CAR-T journey.",
+      "status": "Mapped to Individual, contact points, Kite Konnect ID and consent.",
+      "notes": [
+        "Fields are mapped to the standard data model: Individual for the person, email and phone as contact points, the Kite Konnect patient ID as a party identifier, and consent.",
+        "Three custom objects carry the CAR-T journey: Journey Milestone, Caregiver Relationship and Case Manager Assignment.",
+        "Together they connect Maria to her milestones, to her case manager, and to David as her caregiver. That relationship is what makes caregiver journeys possible later."
+      ]
+    },
+    {
+      "id": "identity",
+      "title": "Data 360: identity resolution",
+      "short": "Identity",
+      "say": "Six records become two people, and Data 360 knows how they are related.",
+      "status": "Maria: 4 records → 1 profile. David: 2 → 1. Linked as patient and caregiver.",
+      "notes": [
+        "Before: four records for Maria and two for David, in different systems, with different spellings and an old address.",
+        "Rule 1, exact Kite Konnect patient ID. Her consent record carries the same ID as her Kite Konnect enrollment, so they link.",
+        "Rule 2, name plus exact email. Her Marketing Cloud subscriber links to her, and David's Marketing Cloud record links to his web form.",
+        "Rule 3, cleaned phone plus last name. The nurse navigator logged her as Mary, but the phone number and last name match, so it links.",
+        "Reconciliation: Kite Konnect wins on name and address, so she is Maria and lives at her current address. After: one profile each, linked as patient and caregiver."
+      ]
+    },
+    {
+      "id": "profile",
+      "title": "Data 360: unified profile",
+      "short": "Profile",
+      "say": "For the first time, one screen shows where Maria is, who is helping her, and how at risk she is.",
+      "status": "One profile: day 12 of approval, caregiver not confirmed, risk 0.78.",
+      "notes": [
+        "Maria's unified profile. Her milestone timeline: referred, enrolled, and stuck in insurance approval for 12 days. Her ATC is Bayview Cancer Institute and her case manager is Alicia Romero.",
+        "Consent by channel, checked before anything is sent. David is linked as her son and caregiver, named but not yet confirmed.",
+        "Engagement: one email open in 14 days. She is not reading what we send.",
+        "And the risk score of 0.78 from Databricks, with its drivers, sits right on the profile. The case manager sees the same number the model produced."
+      ]
+    },
+    {
+      "id": "insights",
+      "title": "Data 360: calculated insights",
+      "short": "Insights",
+      "say": "Insights turn the profile into a few numbers anyone can act on.",
+      "status": "Approval pending 12 days (usual 7). Caregiver confirmed: no.",
+      "notes": [
+        "Calculated insights: days approval pending is 12 where the usual is 7, caregiver confirmed is no, days in current stage is 12, engagement is low.",
+        "Each one is a simple rule over the profile data, recalculated on a schedule, and every segment and decision can use it.",
+        "One insight is real time. When the cells shipped milestone lands in Kite Konnect, the insight fires within seconds, so the patient moves to the right journey straight away. Press the button to show it."
+      ]
+    },
+    {
+      "id": "segments",
+      "title": "Data 360: segments",
+      "short": "Segments",
+      "say": "From 240 patients to the 9 who need a person today, and Maria is one of them.",
+      "status": "In 2 segments: approval pending too long, no caregiver confirmed.",
+      "notes": [
+        "Start with 240 enrolled anito-cel patients, with the consent filter applied. Watch the conditions apply one by one. Approval pending too long: 31 patients.",
+        "Five segments for the journey: approval pending too long 31, no caregiver confirmed 18, waiting for cells 64, infusion scheduled 22, home after the two week watch 47.",
+        "The overlap is where the risk is: 9 patients are in both of the first two segments, and Maria is one of them.",
+        "Segments refresh on a schedule, and the cells shipped insight moves patients in real time. Consent is checked again per channel at activation."
+      ]
+    },
+    {
+      "id": "nbe",
+      "title": "Next best experience",
+      "short": "Next best experience",
+      "say": "Segments say who. The next best experience layer decides what to do for Maria, today.",
+      "status": "Today: case manager call. Tomorrow: caregiver kit to David.",
+      "notes": [
+        "This is a proposed layer that sits after Data 360. It reads Maria's profile, segments and insights from Data 360, and the model scores from Databricks. Four candidate actions: a case manager call to the ATC financial team, a caregiver kit to David, an education email, and financial support information.",
+        "Rules come first. Safety first. At high risk a person acts before any email. At most one message a day. Hold education while approval is open. Consent per channel. Then the remaining actions are ranked by the predicted chance of keeping Maria on track.",
+        "The decision, with reasons: today, a case manager call. Tomorrow, the caregiver kit to David. The education email is held. The decision is written back to Maria's profile in Data 360. Press C to show what happens when David has no email consent."
+      ]
+    },
+    {
+      "id": "activation",
+      "title": "Data 360: activation",
+      "short": "Activation",
+      "say": "Data 360 sends the decision to the systems people already use.",
+      "status": "Task created in Kite Konnect. David entered the caregiver readiness journey.",
+      "notes": [
+        "A data action creates a task for Alicia, her case manager, in Kite Konnect. No new tool for the case manager.",
+        "The caregiver kit goes out through a Marketing Cloud caregiver readiness journey. Consent is checked again at the moment of sending.",
+        "Tableau gets the journey data for the operations team. Veeva is greyed out on purpose: it sits in the HCP and account space only. Patient data never goes to the field."
+      ]
+    },
+    {
+      "id": "acts",
+      "title": "Where it acts",
+      "short": "Where it acts",
+      "say": "Three places, one decision: the case manager calls, David gets help, and operations sees where patients stall.",
+      "status": "Alicia calls the ATC financial team today.",
+      "notes": [
+        "In Kite Konnect Alicia sees the task: approval pending 12 days, no caregiver, call the ATC financial team today. In Marketing Cloud David's caregiver readiness journey starts with a day 1 email and a day 3 checklist. In Tableau, operations see the referral to infusion funnel, patients stalled by stage, and days per stage."
+      ]
+    },
+    {
+      "id": "safety",
+      "title": "Safety routing",
+      "short": "Safety",
+      "say": "Some messages are not marketing signals. They are safety signals, and they are routed that way.",
+      "status": "Tom's reply sent to safety intake. Never used for marketing.",
+      "notes": [
+        "A different patient, Tom, is 9 days after infusion. He replies to a follow-up survey: fever since yesterday.",
+        "An AI check flags a possible side effect. The reply goes straight to the safety team's intake and his case manager is alerted. It is locked out of every segment and journey: never used for marketing."
+      ]
+    },
+    {
+      "id": "outcome",
+      "title": "Outcome and learning",
+      "short": "Outcome",
+      "say": "Maria gets back on track, and every outcome makes the next decision better.",
+      "status": "Approval cleared day 15, David confirmed day 16, collection booked day 21.",
+      "notes": [
+        "Back to Maria. Day 15, approval clears. Day 16, David confirms he will be her caregiver. Day 21, her cell collection is booked.",
+        "The pilot dashboard is illustrative. Drop-off before infusion from 28 to 19 percent. Typical approval time from 11 days to 7. Case manager time on routine updates down 30 percent. Measured before versus after. Outcomes flow back to Databricks to retrain the model."
+      ]
+    }
+  ],
+  "scene": {
+    "storyTitle": "Maria, *12 days* after referral",
+    "storySub": "Referred to an ATC for anito-cel. Insurance approval still pending.",
+    "facts": [
+      [
+        "Patient",
+        "Maria Delgado, 64"
+      ],
+      [
+        "Condition",
+        "Relapsed multiple myeloma"
+      ],
+      [
+        "Therapy",
+        "anito-cel"
+      ],
+      [
+        "Referred",
+        "12 days ago"
+      ],
+      [
+        "Treatment center",
+        "Bayview Cancer Institute (ATC), 140 miles away"
+      ],
+      [
+        "Caregiver",
+        "David, her son. Works out of state."
+      ]
+    ],
+    "risks": [
+      "Approval pending 12 days",
+      "No confirmed caregiver",
+      "140 miles to the ATC",
+      "1 email open in 14 days"
+    ],
+    "flowTitle": "The *flow* we will follow",
+    "flowSub": "Data 360 carries most of the story.",
+    "flow": [
+      {
+        "key": "capture",
+        "label": "Capture",
+        "items": [
+          "Kite Konnect",
+          "Marketing Cloud",
+          "Web and patient programs",
+          "Consent"
+        ]
+      },
+      {
+        "key": "databricks",
+        "label": "Databricks",
+        "items": [
+          "Engineer",
+          "AI and models"
+        ]
+      },
+      {
+        "key": "d360",
+        "label": "Data 360",
+        "items": [
+          "Streams",
+          "Model",
+          "Identity",
+          "Profile",
+          "Insights",
+          "Segments"
+        ]
+      },
+      {
+        "key": "nbe",
+        "label": "Next best experience layer (proposed)",
+        "items": [
+          "Rules",
+          "Rank",
+          "Decide"
+        ]
+      },
+      {
+        "key": "activation",
+        "label": "Data 360 activation",
+        "items": [
+          "Data actions",
+          "Activation targets"
+        ]
+      },
+      {
+        "key": "acts",
+        "label": "Where it acts",
+        "items": [
+          "Kite Konnect case managers",
+          "Marketing Cloud",
+          "Tableau",
+          "Veeva (not for patient data)"
+        ]
+      }
+    ],
+    "loopBack": "Outcomes flow back to Databricks"
+  },
+  "capture": {
+    "title": "Four sources, *one patient*",
+    "sub": "Each system holds a piece. Health data is flagged as it arrives.",
+    "phiLabel": "Health data",
+    "sources": [
+      {
+        "id": "kk",
+        "system": "Kite Konnect",
+        "kind": "Patient services portal (Salesforce)",
+        "cadence": "Hourly",
+        "fields": [
+          [
+            "Patient",
+            "Maria Delgado",
+            false
+          ],
+          [
+            "Kite Konnect ID",
+            "KK-104233",
+            false
+          ],
+          [
+            "Diagnosis",
+            "Relapsed multiple myeloma",
+            true
+          ],
+          [
+            "Enrollment",
+            "anito-cel, day 1",
+            true
+          ],
+          [
+            "Assigned ATC",
+            "Bayview Cancer Institute",
+            true
+          ],
+          [
+            "Journey stage",
+            "Insurance approval",
+            true
+          ],
+          [
+            "Milestones",
+            "Referred d0, Enrolled d1, Prior auth submitted d2",
+            true
+          ],
+          [
+            "Case manager",
+            "Alicia Romero",
+            false
+          ],
+          [
+            "Case note",
+            "Son may help but works out of state; insurer asked for more documents.",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "mc",
+        "system": "Marketing Cloud",
+        "kind": "Email engagement",
+        "cadence": "Daily",
+        "fields": [
+          [
+            "Subscriber",
+            "Maria Delgado",
+            false
+          ],
+          [
+            "Email",
+            "maria.delgado@example.com",
+            false
+          ],
+          [
+            "Last 14 days",
+            "3 sent, 1 open, 0 clicks",
+            false
+          ],
+          [
+            "Subscriber",
+            "David Delgado",
+            false
+          ],
+          [
+            "Email",
+            "david.delgado@example.net",
+            false
+          ]
+        ]
+      },
+      {
+        "id": "web",
+        "system": "Web and patient programs",
+        "kind": "Forms and nurse navigator",
+        "cadence": "Within minutes",
+        "fields": [
+          [
+            "Support-page form",
+            "David Delgado, \"I'm Maria's son. How can I help?\"",
+            false
+          ],
+          [
+            "Form email",
+            "david.delgado@example.net",
+            false
+          ],
+          [
+            "Nurse navigator call",
+            "Mary Delgado, +1 555 014 2290",
+            false
+          ],
+          [
+            "Call topic",
+            "Travel to the treatment center, time off for family",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "consent",
+        "system": "Consent records",
+        "kind": "Per person, per channel",
+        "cadence": "Within minutes",
+        "fields": [
+          [
+            "Kite Konnect ID",
+            "KK-104233",
+            false
+          ],
+          [
+            "Maria",
+            "Email yes, phone yes, SMS no",
+            false
+          ],
+          [
+            "David",
+            "Email yes, phone yes",
+            false
+          ],
+          [
+            "Purpose",
+            "Patient support program",
+            false
+          ]
+        ]
+      }
+    ]
+  },
+  "engineer": {
+    "title": "Land, govern, *engineer*",
+    "sub": "AWS Glue lands the data. Lakeflow pipelines take it from Bronze to Gold.",
+    "pipelineName": "Lakeflow pipeline: patient_journey",
+    "stages": [
+      {
+        "key": "glue",
+        "label": "AWS Glue",
+        "desc": "Lands Kite Konnect, Marketing Cloud, web and consent exports",
+        "rows": "4 sources"
+      },
+      {
+        "key": "bronze",
+        "label": "Bronze",
+        "desc": "Exactly as received",
+        "rows": "Raw Delta tables"
+      },
+      {
+        "key": "silver",
+        "label": "Silver",
+        "desc": "Cleaned, standardized, deduplicated",
+        "rows": "Quality checks pass"
+      },
+      {
+        "key": "gold",
+        "label": "Gold",
+        "desc": "Patient journey tables for Data 360",
+        "rows": "7 Gold tables"
+      }
+    ],
+    "dq": {
+      "name": "Expectation: one active enrollment per patient",
+      "found": "2 Kite Konnect enrollments for Maria Delgado: same date of birth, same ATC",
+      "rows": [
+        [
+          "KK-104233",
+          "Enrolled day 1",
+          "Kept"
+        ],
+        [
+          "KK-104291",
+          "Enrolled day 1, 40 minutes later",
+          "Retired"
+        ]
+      ],
+      "result": "1 kept, 1 retired. The duplicate never reaches Data 360."
+    },
+    "catalog": {
+      "table": "kite.gold.patient_journey",
+      "columns": [
+        [
+          "patient_id",
+          "KK-104233",
+          false,
+          ""
+        ],
+        [
+          "full_name",
+          "Maria Delgado",
+          false,
+          ""
+        ],
+        [
+          "diagnosis",
+          "Relapsed multiple myeloma",
+          true,
+          "phi"
+        ],
+        [
+          "journey_stage",
+          "Insurance approval",
+          true,
+          "phi"
+        ],
+        [
+          "assigned_atc",
+          "Bayview Cancer Institute",
+          true,
+          "phi"
+        ],
+        [
+          "case_note",
+          "Son may help but works out of state…",
+          true,
+          "phi"
+        ]
+      ],
+      "maskedAs": "••••••",
+      "maskRule": "Masked unless the reader is in the patient_services group",
+      "viewAuthorized": "Patient services view",
+      "viewMasked": "Analyst view"
+    },
+    "timeTravel": {
+      "query": "SELECT * FROM kite.gold.patient_journey TIMESTAMP AS OF 'day 12' WHERE patient_id = 'KK-104233'",
+      "label": "Maria's record as of day 12",
+      "rows": [
+        [
+          "journey_stage",
+          "Insurance approval"
+        ],
+        [
+          "days_in_stage",
+          "12"
+        ],
+        [
+          "caregiver_confirmed",
+          "false"
+        ],
+        [
+          "atc_distance_miles",
+          "140"
+        ]
+      ],
+      "caption": "Maria Delgado, exactly as the data stood on day 12."
+    }
+  },
+  "models": {
+    "title": "AI reads the note, a *model* scores the risk",
+    "sub": "Both run in Databricks, next to the governed data.",
+    "noteLabel": "Case note, Kite Konnect, day 9",
+    "note": "Son may help but works out of state; insurer asked for more documents.",
+    "functions": [
+      {
+        "fn": "ai_extract",
+        "call": "ai_extract(case_note, array('caregiver', 'delay_reason'))",
+        "out": [
+          [
+            "caregiver",
+            "Not confirmed"
+          ]
+        ]
+      },
+      {
+        "fn": "ai_classify",
+        "call": "ai_classify(case_note, array('payer prior authorization', 'clinical', 'logistics', 'patient decision'))",
+        "out": [
+          [
+            "delay reason",
+            "Payer prior authorization"
+          ]
+        ]
+      }
+    ],
+    "model": {
+      "name": "dropoff_risk",
+      "registry": "MLflow model, champion version",
+      "score": 0.78,
+      "band": "High",
+      "drivers": [
+        [
+          "12 days approval pending",
+          0.92
+        ],
+        [
+          "No caregiver confirmed",
+          0.74
+        ],
+        [
+          "140 miles to ATC",
+          0.55
+        ]
+      ],
+      "note": "Driver bars show relative contribution. Illustrative."
+    }
+  },
+  "streams": {
+    "title": "Gold tables arrive with *zero copy*",
+    "sub": "Read in place from Databricks, as data streams into a dedicated patient data space.",
+    "bridge": "Zero copy",
+    "tables": [
+      "gold.patient_profile",
+      "gold.journey_milestones",
+      "gold.caregiver_links",
+      "gold.case_manager_assignments",
+      "gold.consent",
+      "gold.email_engagement",
+      "gold.model_scores"
+    ],
+    "spaces": [
+      {
+        "name": "Patient data space",
+        "state": "active",
+        "desc": "Patient support program. Health data allowed.",
+        "who": "Patient services, case managers"
+      },
+      {
+        "name": "HCP and account space",
+        "state": "locked",
+        "desc": "Separate. No patient data can be seen or joined here.",
+        "who": "Field and account teams"
+      }
+    ],
+    "lockNote": "Separate and locked"
+  },
+  "model": {
+    "title": "Map to the *data model*",
+    "sub": "Standard objects for the person, custom objects for the CAR-T journey.",
+    "mappings": [
+      [
+        "first_name, last_name",
+        "Individual"
+      ],
+      [
+        "email",
+        "Email (contact point)"
+      ],
+      [
+        "phone",
+        "Phone (contact point)"
+      ],
+      [
+        "patient_id",
+        "Kite Konnect patient ID (party identification)"
+      ],
+      [
+        "consent_*",
+        "Consent (per channel, per purpose)"
+      ]
+    ],
+    "custom": [
+      {
+        "name": "Journey Milestone",
+        "fields": [
+          "Milestone",
+          "Date",
+          "Status",
+          "ATC"
+        ]
+      },
+      {
+        "name": "Caregiver Relationship",
+        "fields": [
+          "Patient",
+          "Caregiver",
+          "Relation",
+          "Confirmed"
+        ]
+      },
+      {
+        "name": "Case Manager Assignment",
+        "fields": [
+          "Patient",
+          "Case manager",
+          "Since",
+          "Open tasks"
+        ]
+      }
+    ],
+    "relations": [
+      [
+        "Individual: Maria",
+        "Journey Milestone",
+        "has milestones"
+      ],
+      [
+        "Individual: Maria",
+        "Case Manager Assignment",
+        "assigned to"
+      ],
+      [
+        "Individual: Maria",
+        "Caregiver Relationship",
+        "cared for by"
+      ],
+      [
+        "Caregiver Relationship",
+        "Individual: David",
+        "caregiver"
+      ]
+    ]
+  },
+  "identity": {
+    "title": "Six records, *two people*",
+    "sub": "Three match rules, one reconciliation rule.",
+    "rules": [
+      {
+        "n": 1,
+        "name": "Exact Kite Konnect patient ID",
+        "short": "Kite Konnect ID"
+      },
+      {
+        "n": 2,
+        "name": "Name plus exact email",
+        "short": "Name + email"
+      },
+      {
+        "n": 3,
+        "name": "Cleaned phone plus last name",
+        "short": "Phone + last name"
+      }
+    ],
+    "reconcile": "Kite Konnect wins on name and address",
+    "records": [
+      {
+        "id": "m1",
+        "who": "maria",
+        "system": "Kite Konnect",
+        "name": "Maria Delgado",
+        "detail": "KK-104233 · 18 Alder Lane, Fresno CA",
+        "rule": 0,
+        "key": "Anchor record"
+      },
+      {
+        "id": "m2",
+        "who": "maria",
+        "system": "Consent records",
+        "name": "M. Delgado",
+        "detail": "KK-104233",
+        "rule": 1,
+        "key": "KK-104233"
+      },
+      {
+        "id": "m3",
+        "who": "maria",
+        "system": "Marketing Cloud",
+        "name": "Maria Delgado",
+        "detail": "maria.delgado@example.com · 402 Pine St, Visalia CA",
+        "rule": 2,
+        "key": "Maria Delgado + maria.delgado@example.com"
+      },
+      {
+        "id": "m4",
+        "who": "maria",
+        "system": "Nurse navigator call",
+        "name": "Mary Delgado",
+        "detail": "+1 555 014 2290",
+        "rule": 3,
+        "key": "5550142290 + Delgado"
+      },
+      {
+        "id": "d1",
+        "who": "david",
+        "system": "Web support form",
+        "name": "David Delgado",
+        "detail": "david.delgado@example.net · son of Maria",
+        "rule": 0,
+        "key": "Anchor record"
+      },
+      {
+        "id": "d2",
+        "who": "david",
+        "system": "Marketing Cloud",
+        "name": "David Delgado",
+        "detail": "david.delgado@example.net",
+        "rule": 2,
+        "key": "David Delgado + david.delgado@example.net"
+      }
+    ],
+    "before": {
+      "maria": 4,
+      "david": 2
+    },
+    "after": {
+      "maria": {
+        "name": "Maria Delgado",
+        "address": "18 Alder Lane, Fresno CA",
+        "sources": "4 records",
+        "nameFrom": "Kite Konnect (not \"Mary\")",
+        "addressFrom": "Kite Konnect (not Visalia)"
+      },
+      "david": {
+        "name": "David Delgado",
+        "sources": "2 records"
+      },
+      "link": "Patient and caregiver"
+    },
+    "tech": "Match rules run in order; a record joins a profile as soon as one rule fires. Phone is cleaned to digits only before rule 3. Reconciliation sets Kite Konnect as the most trusted source for name and address; other fields use most recent."
+  },
+  "profile": {
+    "title": "Maria's *unified profile*",
+    "sub": "One profile in the patient data space.",
+    "header": [
+      [
+        "Kite Konnect ID",
+        "KK-104233"
+      ],
+      [
+        "Therapy",
+        "anito-cel"
+      ],
+      [
+        "ATC",
+        "Bayview Cancer Institute"
+      ],
+      [
+        "Case manager",
+        "Alicia Romero"
+      ],
+      [
+        "Distance to ATC",
+        "140 miles"
+      ]
+    ],
+    "timeline": [
+      [
+        "Referred",
+        "Day 0",
+        "done"
+      ],
+      [
+        "Enrolled",
+        "Day 1",
+        "done"
+      ],
+      [
+        "Insurance approval",
+        "Pending 12 days",
+        "stuck"
+      ],
+      [
+        "Cell collection",
+        "",
+        "next"
+      ],
+      [
+        "Manufacturing",
+        "",
+        "next"
+      ],
+      [
+        "Cells shipped",
+        "",
+        "next"
+      ],
+      [
+        "Infusion",
+        "",
+        "next"
+      ],
+      [
+        "Two week watch",
+        "",
+        "next"
+      ],
+      [
+        "Home",
+        "",
+        "next"
+      ]
+    ],
+    "consent": [
+      [
+        "Email",
+        true
+      ],
+      [
+        "Phone",
+        true
+      ],
+      [
+        "SMS",
+        false
+      ]
+    ],
+    "caregiver": {
+      "name": "David Delgado",
+      "relation": "Son, caregiver",
+      "status": "Named, not confirmed",
+      "lives": "Out of state"
+    },
+    "engagement": {
+      "label": "Email activity, last 14 days",
+      "sent": 3,
+      "opens": 1,
+      "clicks": 0,
+      "days": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "summary": "1 open in 14 days"
+    },
+    "risk": {
+      "score": 0.78,
+      "band": "High",
+      "from": "From Databricks (MLflow model dropoff_risk)",
+      "drivers": [
+        "12 days approval pending",
+        "No caregiver confirmed",
+        "140 miles to ATC"
+      ]
+    }
+  },
+  "insights": {
+    "title": "Calculated *insights*",
+    "sub": "Simple rules over the profile, ready for segments and decisions.",
+    "tiles": [
+      {
+        "name": "Days approval pending",
+        "value": "12",
+        "compare": "usual 7",
+        "alert": true,
+        "formula": "today − prior_auth_submitted_date, while approval is open"
+      },
+      {
+        "name": "Caregiver confirmed",
+        "value": "No",
+        "compare": "David named, not confirmed",
+        "alert": true,
+        "formula": "Caregiver Relationship.confirmed for the patient"
+      },
+      {
+        "name": "Days in current stage",
+        "value": "12",
+        "compare": "Insurance approval",
+        "alert": false,
+        "formula": "today − latest Journey Milestone date"
+      },
+      {
+        "name": "Engagement",
+        "value": "Low",
+        "compare": "1 open in 14 days",
+        "alert": true,
+        "formula": "opens and clicks in the last 14 days, banded"
+      }
+    ],
+    "refresh": "Recalculated on a schedule",
+    "realtime": {
+      "name": "Cells shipped",
+      "kind": "Real-time insight",
+      "trigger": "Journey Milestone = Cells shipped, from Kite Konnect",
+      "example": "Patient KK-103870 (synthetic)",
+      "steps": [
+        [
+          "Milestone recorded in Kite Konnect",
+          "0 s"
+        ],
+        [
+          "Event reaches Data 360",
+          "seconds"
+        ],
+        [
+          "Insight fires",
+          "seconds"
+        ],
+        [
+          "Moves to the infusion preparation journey",
+          "same minute"
+        ]
+      ],
+      "button": "Simulate cells shipped",
+      "forMaria": "Not yet for Maria: she is still in insurance approval."
+    }
+  },
+  "segments": {
+    "title": "From 240 patients to the *9* who need a person",
+    "sub": "Segments on unified profiles, with the consent filter applied.",
+    "base": 240,
+    "baseLabel": "enrolled anito-cel patients",
+    "builder": {
+      "name": "Approval pending too long",
+      "conditions": [
+        [
+          "Enrolled in Kite Konnect, therapy anito-cel",
+          "Profile"
+        ],
+        [
+          "Consent for patient program contact",
+          "Consent"
+        ],
+        [
+          "Journey stage is insurance approval",
+          "Journey Milestone"
+        ],
+        [
+          "Days approval pending is more than usual (7)",
+          "Calculated insight"
+        ]
+      ],
+      "result": 31
+    },
+    "list": [
+      {
+        "name": "Approval pending too long",
+        "n": 31,
+        "maria": true
+      },
+      {
+        "name": "No caregiver confirmed",
+        "n": 18,
+        "maria": true
+      },
+      {
+        "name": "Waiting for cells",
+        "n": 64,
+        "maria": false
+      },
+      {
+        "name": "Infusion scheduled",
+        "n": 22,
+        "maria": false
+      },
+      {
+        "name": "Home after the 2 week watch",
+        "n": 47,
+        "maria": false
+      }
+    ],
+    "overlap": {
+      "a": "Approval pending too long",
+      "b": "No caregiver confirmed",
+      "n": 9,
+      "label": "9 patients in both, including Maria"
+    },
+    "publish": [
+      [
+        "Approval pending too long",
+        "Every 4 hours"
+      ],
+      [
+        "No caregiver confirmed",
+        "Every 4 hours"
+      ],
+      [
+        "Waiting for cells",
+        "Real time, on the cells shipped insight"
+      ],
+      [
+        "Infusion scheduled",
+        "Every 4 hours"
+      ],
+      [
+        "Home after the 2 week watch",
+        "Daily"
+      ]
+    ],
+    "consentNote": "Consent is checked again per channel at activation."
+  },
+  "nbe": {
+    "title": "Next best experience for *Maria*",
+    "sub": "Rules first, then rank by predicted chance of keeping Maria on track.",
+    "layer": "Next best experience layer (proposed)",
+    "layerNote": "Sits after Data 360. Reads profile, segments and insights from Data 360 and model scores from Databricks.",
+    "inputs": [
+      [
+        "From Data 360",
+        "Segments: approval pending too long, no caregiver confirmed"
+      ],
+      [
+        "From Data 360",
+        "Insights: approval 12 days, caregiver no, engagement low"
+      ],
+      [
+        "From Data 360",
+        "Consent by channel, for Maria and David"
+      ],
+      [
+        "From Databricks",
+        "Drop-off risk 0.78 (high)"
+      ]
+    ],
+    "candidates": [
+      {
+        "id": "call",
+        "name": "Case manager call to ATC financial team",
+        "who": "Alicia, for Maria",
+        "channel": "person",
+        "short": "case manager call"
+      },
+      {
+        "id": "kit",
+        "name": "Caregiver kit to David",
+        "who": "David",
+        "channel": "email",
+        "short": "caregiver kit"
+      },
+      {
+        "id": "edu",
+        "name": "Education email",
+        "who": "Maria",
+        "channel": "email",
+        "short": "education email"
+      },
+      {
+        "id": "fin",
+        "name": "Financial support information",
+        "who": "Maria",
+        "channel": "email",
+        "short": "financial support info"
+      }
+    ],
+    "rules": [
+      {
+        "id": "safety",
+        "text": "Safety first",
+        "effect": "No open safety signal for Maria. Continue."
+      },
+      {
+        "id": "person",
+        "text": "At high risk, a person acts before email",
+        "effect": "Risk 0.78: the case manager call goes first."
+      },
+      {
+        "id": "daily",
+        "text": "Max one message a day",
+        "effect": "Only one email can go to each person per day."
+      },
+      {
+        "id": "hold",
+        "text": "Hold education while approval is open",
+        "effect": "Education email held."
+      },
+      {
+        "id": "consent",
+        "text": "Consent per channel",
+        "effect": "Checked for Maria and David."
+      }
+    ],
+    "rank": [
+      {
+        "id": "call",
+        "chance": "Highest",
+        "why": "Approval delay is the top driver; the ATC financial team can clear the documents."
+      },
+      {
+        "id": "kit",
+        "chance": "High",
+        "why": "No caregiver confirmed is the second driver."
+      },
+      {
+        "id": "fin",
+        "chance": "Lower",
+        "why": "Helpful, but the call addresses the same question today."
+      }
+    ],
+    "decision": [
+      {
+        "when": "Today",
+        "id": "call",
+        "text": "Case manager call to the ATC financial team",
+        "reason": "High risk, so a person acts first. Approval pending 12 days."
+      },
+      {
+        "when": "Tomorrow",
+        "id": "kit",
+        "text": "Caregiver kit to David",
+        "reason": "No caregiver confirmed. One message a day."
+      },
+      {
+        "when": "Held",
+        "id": "edu",
+        "text": "Education email",
+        "reason": "Held while approval is open."
+      },
+      {
+        "when": "Queued",
+        "id": "fin",
+        "text": "Financial support information",
+        "reason": "Ranked below the call. Reassessed after it."
+      }
+    ],
+    "kitNoConsent": {
+      "when": "Held",
+      "text": "Caregiver kit to David",
+      "reason": "David has no email consent. Alicia offers the kit on today's call."
+    },
+    "writeBack": "Written back to Maria's profile in Data 360: next_best_experience = case manager call (today), caregiver kit to David (tomorrow)",
+    "boxes": [
+      "Inputs",
+      "Rules",
+      "Rank",
+      "Decide",
+      "Write back"
+    ],
+    "illustrative": "Proposed layer. No product chosen.",
+    "ruleResults": {
+      "personFirst": "Allowed: a person acts first",
+      "allowed": "Allowed",
+      "held": "Held: approval is open",
+      "noConsent": "Blocked: no email consent for David"
+    },
+    "writeBackNoConsent": "Written back to Maria's profile in Data 360: next_best_experience = case manager call (today), caregiver kit offered on the call",
+    "boxSummaries": [
+      "{inputs} inputs, {candidates} candidates",
+      "{rules} rules applied",
+      "By chance of keeping Maria on track",
+      "Today: {today}",
+      "To Maria's profile in Data 360"
+    ]
+  },
+  "activation": {
+    "title": "Data 360 *activation*",
+    "sub": "The decision goes to the systems people already use.",
+    "targets": [
+      {
+        "id": "kk",
+        "name": "Kite Konnect",
+        "how": "Data action",
+        "what": "Creates a case manager task for Alicia",
+        "state": "on"
+      },
+      {
+        "id": "mc",
+        "name": "Marketing Cloud",
+        "how": "Activation target",
+        "what": "Caregiver readiness journey for David, consent checked at send",
+        "state": "on"
+      },
+      {
+        "id": "tab",
+        "name": "Tableau",
+        "how": "Data 360 connector",
+        "what": "Journey and stage data for operations",
+        "state": "on"
+      },
+      {
+        "id": "veeva",
+        "name": "Veeva CRM",
+        "how": "Not connected to the patient space",
+        "what": "HCP and account space only. Patient data never goes to the field.",
+        "state": "off"
+      }
+    ],
+    "dataAction": {
+      "event": "next_best_experience changed for KK-104233",
+      "payload": [
+        [
+          "Subject",
+          "Call the ATC financial team today"
+        ],
+        [
+          "Owner",
+          "Alicia Romero"
+        ],
+        [
+          "Patient",
+          "Maria Delgado (KK-104233)"
+        ],
+        [
+          "Priority",
+          "High"
+        ],
+        [
+          "Due",
+          "Today"
+        ]
+      ],
+      "target": "→ Kite Konnect: create task"
+    },
+    "journey": {
+      "name": "Caregiver readiness",
+      "entry": "Caregiver kit to David, from next best experience",
+      "consentCheck": "Email consent for David, purpose patient support"
+    },
+    "consentHint": "Press C to switch David's email consent."
+  },
+  "acts": {
+    "title": "Where it *acts*",
+    "sub": "Three places, one decision.",
+    "konnect": {
+      "app": "Kite Konnect",
+      "taskTitle": "Approval pending 12 days, no caregiver. Call the ATC financial team today.",
+      "fields": [
+        [
+          "Patient",
+          "Maria Delgado (KK-104233)"
+        ],
+        [
+          "ATC",
+          "Bayview Cancer Institute"
+        ],
+        [
+          "Risk",
+          "0.78 (high)"
+        ],
+        [
+          "Caregiver",
+          "David, named, not confirmed"
+        ]
+      ],
+      "button": "Log call",
+      "badge": "High priority · Due today"
+    },
+    "journey": {
+      "app": "Marketing Cloud",
+      "name": "David's caregiver readiness journey",
+      "steps": [
+        [
+          "Day 1",
+          "Email: what a caregiver does during CAR-T"
+        ],
+        [
+          "Day 3",
+          "Checklist: travel, time off, the two week watch"
+        ],
+        [
+          "Day 5",
+          "Confirm caregiver with Alicia"
+        ]
+      ],
+      "consentOff": "Not entered: no email consent for David. Alicia offers the kit on her call."
+    },
+    "tableau": {
+      "app": "Tableau",
+      "name": "Referral to infusion, last 90 days",
+      "illustrative": "Illustrative",
+      "funnel": [
+        [
+          "Referred",
+          240
+        ],
+        [
+          "Approval cleared",
+          182
+        ],
+        [
+          "Cells collected",
+          141
+        ],
+        [
+          "Infused",
+          104
+        ]
+      ],
+      "stalled": [
+        [
+          "Insurance approval",
+          31
+        ],
+        [
+          "Caregiver readiness",
+          18
+        ],
+        [
+          "Collection scheduling",
+          7
+        ]
+      ],
+      "daysPerStage": [
+        [
+          "Insurance approval",
+          11
+        ],
+        [
+          "Caregiver confirmation",
+          4
+        ],
+        [
+          "Collection scheduling",
+          5
+        ]
+      ],
+      "charts": [
+        "Referral to infusion",
+        "Patients stalled by stage",
+        "Typical days per stage"
+      ]
+    }
+  },
+  "safety": {
+    "title": "Safety signals go to *safety*",
+    "sub": "Tom is a different patient, 9 days after infusion.",
+    "survey": {
+      "app": "Follow-up survey",
+      "question": "How are you feeling today?",
+      "reply": "Fever since yesterday.",
+      "from": "Tom Becker, day 9 after infusion"
+    },
+    "flag": "Possible side effect",
+    "route": [
+      [
+        "AI check flags a possible side effect",
+        "Every free-text reply is checked before any other use"
+      ],
+      [
+        "Safety team intake",
+        "Case opened with the reply attached"
+      ],
+      [
+        "Case manager alerted",
+        "Tom's case manager calls him"
+      ]
+    ],
+    "lock": "Never used for marketing",
+    "lockDetail": "Excluded from every segment and journey."
+  },
+  "outcome": {
+    "title": "Maria is *back on track*",
+    "sub": "What happened next, and what the pilot measured.",
+    "timeline": [
+      [
+        "Day 12",
+        "Case manager calls the ATC financial team",
+        "done"
+      ],
+      [
+        "Day 15",
+        "Approval clears",
+        "done"
+      ],
+      [
+        "Day 16",
+        "David confirms he is her caregiver",
+        "done"
+      ],
+      [
+        "Day 21",
+        "Cell collection booked",
+        "done"
+      ]
+    ],
+    "dashboardTitle": "Pilot dashboard",
+    "illustrative": "Illustrative",
+    "kpis": [
+      {
+        "name": "Drop-off before infusion",
+        "before": 28,
+        "after": 19,
+        "unit": "%"
+      },
+      {
+        "name": "Typical approval days",
+        "before": 11,
+        "after": 7,
+        "unit": "days"
+      },
+      {
+        "name": "Case manager time on routine updates",
+        "change": "down 30%"
+      }
+    ],
+    "method": "Measured before vs after.",
+    "loop": [
+      "Outcomes",
+      "Databricks",
+      "Retrain dropoff_risk",
+      "Data 360"
+    ],
+    "loopNote": "Outcomes flow back to Databricks to retrain the model.",
+    "timelineLabel": "After the call"
+  },
+  "tech": {
+    "capture": "Kite Konnect and Marketing Cloud export on a schedule; web forms, nurse navigator calls and consent changes arrive within minutes. All land in the Databricks lakehouse first. Health data columns are tagged on arrival and the tag follows them through Bronze, Silver and Gold.",
+    "engineer": "Lakeflow declarative pipelines with expectations (data quality rules) between layers. Records that fail an expectation are quarantined, not silently dropped. Unity Catalog tags drive column masks and row filters, and every read is logged for audit.",
+    "models": "AI Functions are called in SQL inside the Lakeflow pipeline, so outputs land in Silver as ordinary governed columns. The drop-off model is trained on past journeys, registered in MLflow with its features, and scored nightly into gold.model_scores.",
+    "streams": "Zero copy data federation reads the Delta tables in place through Unity Catalog; Data 360 keeps metadata and query results, not a second copy of the tables. Data spaces partition data, metadata and permissions, so a user of the HCP and account space cannot query patient objects.",
+    "model": "Data streams map to data model objects. Standard objects (Individual, contact points, party identification, consent) make identity resolution and activation work out of the box; custom objects hold journey-specific facts and relate to Individual by the Kite Konnect patient ID.",
+    "profile": "The unified profile is the output of identity resolution plus every related object: milestones, case manager assignment, caregiver relationship, consent, engagement and the model score from Databricks. It is read by segments, insights, data actions and the next best experience layer.",
+    "insights": "Calculated insights are SQL-style aggregations over data model objects, run on a schedule. Streaming insights evaluate events as they arrive and can trigger data actions, which is how the cells shipped milestone acts within seconds.",
+    "segments": "Segment on unified individuals in the patient data space. Conditions use data model objects and calculated insights. The consent filter uses the Consent object; channel consent is checked again by each activation.",
+    "nbe": "Proposed: a decision service that reads from Data 360 (profile, segments, insights, consent) and Databricks (model scores), applies ordered business rules, ranks the remaining actions with a response model, and writes the decision back to the profile through the ingestion API. The product is not chosen yet.",
+    "activation": "Data actions fire on profile or insight changes and call Kite Konnect to create a task. Marketing Cloud receives the segment and the decision as an activation target; the journey checks consent again at send. Tableau reads Data 360 directly. Veeva is connected to the HCP and account space only.",
+    "safety": "An AI classifier checks every free-text reply before any other use. Possible side effects are routed to the safety intake process and the case manager; the reply is excluded from analytics used for outreach, segments and journeys."
+  }
+}
