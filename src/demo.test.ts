@@ -104,6 +104,25 @@ describe('journey and navigation', () => {
   });
 });
 
+describe('step 05 data model', () => {
+  const M = demo.model;
+  it('every mapped field names its Gold table', () => {
+    expect(M.mappings).toHaveLength(6);
+    for (const { tables, field, object: to } of M.mappings) { expect(tables.length).toBeGreaterThan(0); expect(field).toBeTruthy(); expect(to).toBeTruthy(); }
+    expect(M.mappings[M.individualRow].object).toBe('Individual');
+  });
+  it('four custom objects, each with a Gold table, fields and Maria\'s row', () => {
+    expect(M.custom.map(c => c.name)).toEqual(['Journey Milestone', 'Caregiver Relationship', 'Case Manager Assignment', 'Risk Score']);
+    for (const c of M.custom) { expect(c.from).toMatch(/^gold\./); expect(c.fields).toHaveLength(4); expect(c.example).toBeTruthy(); }
+    expect(M.custom.flatMap(c => c.fields)).not.toContain('Open tasks');
+  });
+  it('every Gold table from step 04 appears on step 05', () => {
+    const shown = new Set([...M.mappings.flatMap(m => m.tables.map(t => `gold.${t}`)), ...M.custom.map(c => c.from)]);
+    for (const t of demo.streams.tables) expect(shown.has(t)).toBe(true);
+    expect(demo.streams.tables).toEqual(expect.arrayContaining(['gold.mc_subscribers', 'gold.web_and_program_contacts']));
+  });
+});
+
 describe('next best experience', () => {
   it('today call, tomorrow caregiver kit, education held', () => {
     const d = decide(true);

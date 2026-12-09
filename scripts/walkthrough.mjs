@@ -100,6 +100,15 @@ expect(cut.length === 0, `Nav: truncated labels ${cut}`);
 const d360 = await page.locator('.zone.pf-d360 .step .n').allInnerTexts();
 expect(d360.join(',') === '04,05,06,07,08,09,11', `Nav: Data 360 group is ${d360}`);
 
+// Step 05: Gold table column, four custom objects with source and Maria's row, connectors to Individual.
+await stepBtn(page, 5).click(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(2200);
+t = await stage();
+expect(['Gold table', 'mc_subscribers', 'web_and_program_contacts', 'kk_patient_id', 'linked by Kite Konnect patient ID', 'Risk Score', 'from gold.model_scores', '0.78 · High', 'Not yet confirmed'].every(x => t.includes(x)), 'Step 05: mapping table, custom objects and examples');
+expect(!t.includes('Open tasks'), 'Step 05: no Open tasks field');
+expect(await page.locator('.dm-lines path').count() === 4, 'Step 05: four connectors to Individual');
+expect(await page.locator('.dm-table tr.hl').innerText().then(x => x.includes('Individual')), 'Step 05: Individual row highlighted');
+await page.screenshot({ path: `${out}/step05-data-model.png` });
+
 // Step 14: ten sections in order, nav follows the section being built.
 await page.keyboard.press('End'); await page.waitForTimeout(450 + 1300 * 1.5);
 expect(await page.locator('.zone.pf-dbx.lit').count() === 1, 'Step 14: Databricks group lit while section 2 builds');

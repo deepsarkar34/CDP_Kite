@@ -357,3 +357,36 @@ svg [role="button"]:focus:not(:focus-visible) { outline: none; }
 @container page (max-width: 900px) { .p360 { grid-template-columns: minmax(0, 1fr); } .zone-stack { flex-basis: 100%; } }
 @container page (max-width: 1100px) { .zone-stack { flex-basis: 100%; order: -1; } }
 .cj-node.first::before { display: none; }
+
+/* Step 5: data model with Gold table column and connectors to Individual */
+.dm-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) 150px minmax(0, 1fr); align-items: start; }
+.dm-table td { vertical-align: top; }
+.dm-gold { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag.mono { font-family: var(--mono); font-size: 12px; padding: 1px 8px; }
+.dm-custom { display: grid; gap: 10px; }
+.dm-caption { margin: 0; font-size: 14px; color: var(--muted); }
+.dm-name { display: inline-flex; flex-direction: column; line-height: 1.2; }
+.dm-from { font-family: var(--mono); font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.dm-fields { display: flex; gap: 6px; flex-wrap: wrap; }
+.dm-example { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--panel); border: 1px dashed var(--line); }
+.dm-ex-label { font-size: 11.5px; font-weight: 600; color: var(--purple); text-transform: uppercase; letter-spacing: .04em; }
+.dm-ex-row { font-family: var(--mono); font-size: 12.5px; }
+.dm-link-note { display: none; margin-top: 6px; font-size: 12px; color: var(--purple); }
+.dm-lines { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.dm-connector-label { position: absolute; transform: translate(-50%, 10px); max-width: 136px; text-align: center; font-size: 12px; line-height: 1.25; color: var(--purple); background: var(--bg); padding: 2px 6px; border-radius: 6px; pointer-events: none; }
+@container page (max-width: 900px) {
+  .dm-wrap { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .dm-gutter, .dm-lines, .dm-connector-label { display: none; }
+  .dm-link-note { display: block; }
+}
+.dm-card .win-bar { padding: 6px 12px; }
+.dm-card .win-body { padding: 8px 12px; gap: 6px; }
+.dm-card .dm-example { margin-top: 0; padding: 4px 8px; }
+.dm-custom { gap: 8px; }
+@container page (max-width: 900px) {
+  .dm-table thead { display: none; }
+  .dm-table tr { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+  .dm-table tr:last-child { border-bottom: 0; }
+  .dm-table td { border-bottom: 0; padding: 6px 10px; }
+  .dm-table td:first-child { grid-column: 1 / -1; padding-bottom: 0; }
+}

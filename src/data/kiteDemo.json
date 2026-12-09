@@ -14,7 +14,7 @@
       "short": "Maria",
       "initials": "MD",
       "age": 64,
-      "condition": "Relapsed multiple myeloma",
+      "condition": "Relapsed/refractory multiple myeloma (RRMM)",
       "therapy": "anito-cel",
       "referredDaysAgo": 12,
       "kiteKonnectId": "KK-104233",
@@ -114,7 +114,7 @@
       "say": "Maria has been referred, and she's about to stall.",
       "status": "Referred 12 days ago. The signals sit in separate systems.",
       "notes": [
-        "Start with the patient journey every CAR-T patient follows: diagnosis, referral, getting to treatment, treatment and after. Maria has done steps 1 to 5. She is at steps 6 and 7 now: approval has been pending 12 days and no caregiver is confirmed. Say it plainly: Maria has been referred, and she's about to stall. Then point at the boxes underneath: what Kite can see today is scattered across systems, and the first three steps happen at the local oncologist, where Kite has no view. Kite's goal is to see her whole journey in one place and act before she stalls. The next 14 steps show how."
+        "Maria Delgado, 64, has relapsed/refractory multiple myeloma (RRMM). Start with the patient journey every CAR-T patient follows: diagnosis, referral, getting to treatment, treatment and after. Maria has done steps 1 to 5. She is at steps 6 and 7 now: approval has been pending 12 days and no caregiver is confirmed. Say it plainly: Maria has been referred, and she's about to stall. Then point at the boxes underneath: what Kite can see today is scattered across systems, and the first three steps happen at the local oncologist, where Kite has no view. Kite's goal is to see her whole journey in one place and act before she stalls. The next 14 steps show how."
       ]
     },
     {
@@ -156,9 +156,9 @@
       "title": "Data 360: data streams and patient space",
       "short": "Streams",
       "say": "No copies, no extra pipelines. The Gold tables show up in Data 360 as data streams.",
-      "status": "Seven Gold tables streaming into the patient data space.",
+      "status": "Nine Gold tables streaming into the patient data space.",
       "notes": [
-        "The Gold Delta tables arrive in Data 360 with zero copy. They are read where they live in Databricks and appear as data streams, so there is no second copy of health data to secure.",
+        "The Gold Delta tables arrive in Data 360 with zero copy. All nine, including the Marketing Cloud subscribers and the web and program contacts, are read where they live in Databricks and appear as data streams, so there is no second copy of health data to secure.",
         "They land in a dedicated patient data space. The HCP and account space is separate and locked: patient data cannot be seen there, and field teams never see patient data."
       ]
     },
@@ -166,12 +166,12 @@
       "id": "model",
       "title": "Data 360: data model",
       "short": "Data model",
-      "say": "We give every field a meaning Data 360 understands, plus three objects for the CAR-T journey.",
-      "status": "Mapped to Individual, contact points, Kite Konnect ID and consent.",
+      "say": "Every Gold table gets a meaning Data 360 understands, plus four objects for the CAR-T journey.",
+      "status": "Nine Gold tables mapped: standard objects plus four custom objects linked to Individual.",
       "notes": [
-        "Fields are mapped to the standard data model: Individual for the person, email and phone as contact points, the Kite Konnect patient ID as a party identifier, and consent.",
-        "Three custom objects carry the CAR-T journey: Journey Milestone, Caregiver Relationship and Case Manager Assignment.",
-        "Together they connect Maria to her milestones, to her case manager, and to David as her caregiver. That relationship is what makes caregiver journeys possible later."
+        "Each row shows the Gold table it comes from, the field, and the Data 360 object it maps to. Names go to Individual. Email comes from three tables, her profile, the Marketing Cloud subscribers and the web and program contacts, and all of it maps to one email contact point. Phone the same. The Kite Konnect patient ID becomes a party identifier, consent maps to Consent, and email engagement maps to the standard Email Engagement object.",
+        "Four custom objects hold the CAR-T information Salesforce has no standard box for: Journey Milestone, Caregiver Relationship, Case Manager Assignment, and Risk Score from the Databricks model. Each shows its Gold table and Maria's row. Open tasks are not here: they live in Kite Konnect, not in a Gold table.",
+        "Every custom object is linked to Maria's Individual record by her Kite Konnect patient ID. That is what lets the profile in step 07 show her milestones, her case manager, David as her caregiver and her risk score in one place."
       ]
     },
     {
@@ -292,7 +292,7 @@
       ],
       [
         "Condition",
-        "Relapsed multiple myeloma"
+        "Relapsed/refractory multiple myeloma (RRMM)"
       ],
       [
         "Therapy",
@@ -380,7 +380,7 @@
           ],
           [
             "Diagnosis",
-            "Relapsed multiple myeloma",
+            "Relapsed/refractory multiple myeloma (RRMM)",
             true
           ],
           [
@@ -533,7 +533,7 @@
         "key": "gold",
         "label": "Gold",
         "desc": "Patient journey tables for Data 360",
-        "rows": "7 Gold tables"
+        "rows": "9 Gold tables"
       }
     ],
     "dq": {
@@ -557,7 +557,7 @@
       "table": "kite.gold.patient_journey",
       "columns": [
         [
-          "patient_id",
+          "kk_patient_id",
           "KK-104233",
           false,
           ""
@@ -570,7 +570,7 @@
         ],
         [
           "diagnosis",
-          "Relapsed multiple myeloma",
+          "Relapsed/refractory multiple myeloma (RRMM)",
           true,
           "phi"
         ],
@@ -599,7 +599,7 @@
       "viewMasked": "Analyst view"
     },
     "timeTravel": {
-      "query": "SELECT * FROM kite.gold.patient_journey TIMESTAMP AS OF 'day 12' WHERE patient_id = 'KK-104233'",
+      "query": "SELECT * FROM kite.gold.patient_journey TIMESTAMP AS OF 'day 12' WHERE kk_patient_id = 'KK-104233'",
       "label": "Maria's record as of day 12",
       "rows": [
         [
@@ -677,11 +677,13 @@
     "bridge": "Zero copy",
     "tables": [
       "gold.patient_profile",
+      "gold.mc_subscribers",
+      "gold.web_and_program_contacts",
+      "gold.consent",
+      "gold.email_engagement",
       "gold.journey_milestones",
       "gold.caregiver_links",
       "gold.case_manager_assignments",
-      "gold.consent",
-      "gold.email_engagement",
       "gold.model_scores"
     ],
     "spaces": [
@@ -702,80 +704,110 @@
   },
   "model": {
     "title": "Map to the *data model*",
-    "sub": "Standard objects for the person, custom objects for the CAR-T journey.",
-    "mappings": [
-      [
-        "first_name, last_name",
-        "Individual"
-      ],
-      [
-        "email",
-        "Email (contact point)"
-      ],
-      [
-        "phone",
-        "Phone (contact point)"
-      ],
-      [
-        "patient_id",
-        "Kite Konnect patient ID (party identification)"
-      ],
-      [
-        "consent_*",
-        "Consent (per channel, per purpose)"
-      ]
+    "sub": "Every Gold table from step 04 lands in a standard object or a custom object.",
+    "tableHead": [
+      "Gold table",
+      "Source field",
+      "Data 360 object"
     ],
+    "mappings": [
+      {
+        "tables": [
+          "patient_profile"
+        ],
+        "field": "first_name, last_name",
+        "object": "Individual"
+      },
+      {
+        "tables": [
+          "patient_profile",
+          "mc_subscribers",
+          "web_and_program_contacts"
+        ],
+        "field": "email",
+        "object": "Email (contact point)"
+      },
+      {
+        "tables": [
+          "patient_profile",
+          "web_and_program_contacts"
+        ],
+        "field": "phone",
+        "object": "Phone (contact point)"
+      },
+      {
+        "tables": [
+          "patient_profile"
+        ],
+        "field": "kk_patient_id",
+        "object": "Kite Konnect patient ID (party identification)"
+      },
+      {
+        "tables": [
+          "consent"
+        ],
+        "field": "channel, purpose, status",
+        "object": "Consent"
+      },
+      {
+        "tables": [
+          "email_engagement"
+        ],
+        "field": "event_type, event_date",
+        "object": "Email Engagement (standard)"
+      }
+    ],
+    "individualRow": 0,
+    "customCaption": "Custom objects: CAR-T information Salesforce has no standard box for.",
+    "customLabel": "Custom object",
+    "exampleLabel": "Maria",
     "custom": [
       {
         "name": "Journey Milestone",
+        "from": "gold.journey_milestones",
         "fields": [
           "Milestone",
           "Date",
           "Status",
           "ATC"
-        ]
+        ],
+        "example": "Insurance approval requested · Day 2 · Pending · Bayview Cancer Institute"
       },
       {
         "name": "Caregiver Relationship",
+        "from": "gold.caregiver_links",
         "fields": [
           "Patient",
           "Caregiver",
           "Relation",
           "Confirmed"
-        ]
+        ],
+        "example": "Maria Delgado → David Delgado · Son · Not yet confirmed"
       },
       {
         "name": "Case Manager Assignment",
+        "from": "gold.case_manager_assignments",
         "fields": [
           "Patient",
           "Case manager",
-          "Since",
-          "Open tasks"
-        ]
+          "Assigned since",
+          "Status"
+        ],
+        "example": "Maria Delgado → Priya Shah · Day 1 · Active"
+      },
+      {
+        "name": "Risk Score",
+        "from": "gold.model_scores",
+        "fields": [
+          "Score",
+          "Band",
+          "Drivers",
+          "Scored on"
+        ],
+        "example": "0.78 · High · approval pending, no caregiver, 140 miles"
       }
     ],
-    "relations": [
-      [
-        "Individual: Maria",
-        "Journey Milestone",
-        "has milestones"
-      ],
-      [
-        "Individual: Maria",
-        "Case Manager Assignment",
-        "assigned to"
-      ],
-      [
-        "Individual: Maria",
-        "Caregiver Relationship",
-        "cared for by"
-      ],
-      [
-        "Caregiver Relationship",
-        "Individual: David",
-        "caregiver"
-      ]
-    ]
+    "connectorLabel": "linked by Kite Konnect patient ID"
   },
   "identity": {
     "title": "Six records, *two people*",
@@ -1498,7 +1530,7 @@
     "engineer": "Lakeflow declarative pipelines with expectations (data quality rules) between layers. Records that fail an expectation are quarantined, not silently dropped. Unity Catalog tags drive column masks and row filters, and every read is logged for audit.",
     "models": "AI Functions are called in SQL inside the Lakeflow pipeline, so outputs land in Silver as ordinary governed columns. The drop-off model is trained on past journeys, registered in MLflow with its features, and scored nightly into gold.model_scores.",
     "streams": "Zero copy data federation reads the Delta tables in place through Unity Catalog; Data 360 keeps metadata and query results, not a second copy of the tables. Data spaces partition data, metadata and permissions, so a user of the HCP and account space cannot query patient objects.",
-    "model": "Data streams map to data model objects. Standard objects (Individual, contact points, party identification, consent) make identity resolution and activation work out of the box; custom objects hold journey-specific facts and relate to Individual by the Kite Konnect patient ID.",
+    "model": "Data streams map to data model objects. Standard objects (Individual, contact points, party identification, consent, email engagement) make identity resolution and activation work out of the box. Custom objects hold CAR-T facts with no standard home and relate to Individual through the Kite Konnect patient ID.",
     "profile": "The unified profile is the output of identity resolution plus every related object: milestones, case manager assignment, caregiver relationship, consent, engagement and the model score from Databricks. It is read by segments, insights, data actions and the next best experience layer.",
     "insights": "Calculated insights are SQL-style aggregations over data model objects, run on a schedule. Streaming insights evaluate events as they arrive and can trigger data actions, which is how the cells shipped milestone acts within seconds.",
     "segments": "Segment on unified individuals in the patient data space. Conditions use data model objects and calculated insights. The consent filter uses the Consent object; channel consent is checked again by each activation.",
@@ -1568,7 +1600,7 @@
       }
     ],
     "steps": [
-      "Diagnosed with myeloma or lymphoma",
+      "Diagnosed with multiple myeloma",
       "Treated by the local oncologist",
       "Cancer returns or stops responding",
       "Oncologist considers CAR-T",
@@ -1677,7 +1709,7 @@
             false
           ]
         ],
-        "who": "Maria Delgado, 64, relapsed multiple myeloma"
+        "who": "Maria Delgado, 64, relapsed/refractory multiple myeloma (RRMM)"
       },
       {
         "n": 5,

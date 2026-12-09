@@ -32,4 +32,13 @@ describe('forbidden words', () => {
     const hits = files(root).flatMap(f => wrong.filter(w => readFileSync(f, 'utf8').includes(w)).map(w => `${f}: ${w}`));
     expect(hits).toEqual([]);
   });
+  it('uses the current diagnosis and the kk_patient_id label', () => {
+    const old = 'Relapsed ' + 'multiple myeloma';
+    const label = new RegExp('(^|[^_a-z])patient' + '_id');
+    const hits = files(root).flatMap(f => {
+      const text = readFileSync(f, 'utf8');
+      return [text.toLowerCase().includes(old.toLowerCase()) && `${f}: ${old}`, label.test(text) && `${f}: old ID label`].filter(Boolean);
+    });
+    expect(hits).toEqual([]);
+  });
 });

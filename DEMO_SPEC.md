@@ -19,7 +19,7 @@
 - Data 360 should get about 60% of the demo's emphasis.
 
 ## Persona (synthetic data only; show a "Synthetic data only" banner)
-- Maria, 64, relapsed multiple myeloma, referred to an ATC for anito-cel 12 days ago.
+- Maria, 64, relapsed/refractory multiple myeloma (RRMM), referred to an ATC for anito-cel 12 days ago.
 - David, her son and caregiver.
 - Tom, a different patient 9 days after infusion (used only in step 13).
 - Care team (synthetic): referring oncologist Dr. Alan Reyes (community practice); ATC Bayview Cancer Institute, 140 miles away; case manager Priya Shah (Kite Konnect). David lives in Phoenix, AZ.
@@ -45,8 +45,8 @@ No group label is truncated. The active step's button and its whole platform gro
 
 ## Screens
 Step 0 – Setting the scene (Maria's CAR-T journey, day 12). No flow overview screen and no separate signal cards.
-- Compact patient header: Maria Delgado, 64, relapsed multiple myeloma, anito-cel, Bayview Cancer Institute (ATC, 140 miles), caregiver David Delgado (son, Phoenix AZ).
-- Main visual: the 11-step CAR-T journey line in four phases (A Diagnosis, B Referral, C Getting to treatment, D Treatment and after): 1 Diagnosed with myeloma or lymphoma, 2 Treated by the local oncologist, 3 Cancer returns or stops responding, 4 Oncologist considers CAR-T, 5 Refers patient to an ATC, 6 ATC evaluation and caregiver plan, 7 Insurance approval, 8 Cell collection (apheresis), 9 Cells made; bridging if needed, 10 Conditioning and infusion, 2 week stay, 11 Home; follow up for up to 15 years. Steps 1–5 done; steps 6–7 "You are here", pulsing amber, with pins "Approval pending 12 days" and "No caregiver confirmed"; steps 8–11 greyed, "Will she get here?".
+- Compact patient header: Maria Delgado, 64, relapsed/refractory multiple myeloma (RRMM), anito-cel, Bayview Cancer Institute (ATC, 140 miles), caregiver David Delgado (son, Phoenix AZ).
+- Main visual: the 11-step CAR-T journey line in four phases (A Diagnosis, B Referral, C Getting to treatment, D Treatment and after): 1 Diagnosed with multiple myeloma, 2 Treated by the local oncologist, 3 Cancer returns or stops responding, 4 Oncologist considers CAR-T, 5 Refers patient to an ATC, 6 ATC evaluation and caregiver plan, 7 Insurance approval, 8 Cell collection (apheresis), 9 Cells made; bridging if needed, 10 Conditioning and infusion, 2 week stay, 11 Home; follow up for up to 15 years. Steps 1–5 done; steps 6–7 "You are here", pulsing amber, with pins "Approval pending 12 days" and "No caregiver confirmed"; steps 8–11 greyed, "Will she get here?".
 - "What Kite can see today", separate unconnected boxes with grey source tags: journey steps 1–3 "At the local oncologist. Kite can't see this."; journey steps 4–7 "Kite Konnect: referral, approval status, case notes"; "Marketing Cloud: 1 email opened in 14 days"; "Web and patient programs: David's support form, nurse navigator call".
 - Closing line: "Kite's goal: see Maria's whole journey in one place, and act before she stalls. The next 14 steps show how."
 - The journey line is a reusable component; step 14 uses it again.
@@ -66,9 +66,23 @@ Step 3 – Databricks, AI and models:
 - Databricks AI Functions (ai_extract, ai_classify) output: caregiver = not confirmed; delay reason = payer prior authorization.
 - MLflow drop-off risk model: 0.78 (high). Drivers: 12 days approval pending, no caregiver, 140 miles to ATC.
 
-Step 4 – Data 360, data streams and patient space: Gold Delta tables arrive with zero copy as data streams into a dedicated patient data space. Show the HCP and account space as separate and locked.
+Step 4 – Data 360, data streams and patient space: nine Gold Delta tables arrive with zero copy as data streams into a dedicated patient data space: gold.patient_profile, gold.mc_subscribers, gold.web_and_program_contacts, gold.consent, gold.email_engagement, gold.journey_milestones, gold.caregiver_links, gold.case_manager_assignments, gold.model_scores. Show the HCP and account space as separate and locked.
 
-Step 5 – Data 360, data model: map to Individual, Email, Phone, Kite Konnect patient ID, Consent. Custom objects: Journey Milestone, Caregiver Relationship, Case Manager Assignment.
+Step 5 – Data 360, data model. Every Gold table from step 4 appears on this screen.
+- Left table, columns Gold table · Source field → Data 360 object:
+  - patient_profile · first_name, last_name → Individual
+  - patient_profile, mc_subscribers, web_and_program_contacts · email → Email (contact point)
+  - patient_profile, web_and_program_contacts · phone → Phone (contact point)
+  - patient_profile · kk_patient_id → Kite Konnect patient ID (party identification)
+  - consent · channel, purpose, status → Consent
+  - email_engagement · event_type, event_date → Email Engagement (standard)
+- Right side, caption "Custom objects: CAR-T information Salesforce has no standard box for." Each object shows "from gold.<table>", its fields as chips and Maria's example row:
+  - Journey Milestone (from gold.journey_milestones): Milestone, Date, Status, ATC → "Insurance approval requested · Day 2 · Pending · Bayview Cancer Institute"
+  - Caregiver Relationship (from gold.caregiver_links): Patient, Caregiver, Relation, Confirmed → "Maria Delgado → David Delgado · Son · Not yet confirmed"
+  - Case Manager Assignment (from gold.case_manager_assignments): Patient, Case manager, Assigned since, Status → "Maria Delgado → Priya Shah · Day 1 · Active". No "Open tasks": tasks live in Kite Konnect, not in a Gold table.
+  - Risk Score (from gold.model_scores): Score, Band, Drivers, Scored on → "0.78 · High · approval pending, no caregiver, 140 miles"
+- Beat 3 draws a thin connector from each custom object to the Individual row, labelled "linked by Kite Konnect patient ID". On narrow screens the connector becomes a line of text under each object.
+- The ID field is labelled kk_patient_id everywhere.
 
 Step 6 – Data 360, identity resolution (key screen):
 - Rule 1: exact Kite Konnect ID. Rule 2: name plus exact email. Rule 3: cleaned phone plus last name.
@@ -123,6 +137,7 @@ Put each step's "Say" line in a presenter notes panel, not on the main screen.
 Snowflake, Cortex, Snowpark, Regeneron, Dr. Ortiz, Tiger Analytics, holdout or control groups, paid media or media activation, product promotion to patients, Salesforce CRM as the field tool (Kite uses Veeva), "Stalling" tags on step 0, real Kite data.
 
 ## Terminology
+Maria's current diagnosis is "Relapsed/refractory multiple myeloma (RRMM)" on every screen and in every presenter note; use "RRMM" alone only where space is tight, after the full term has appeared once on that screen. The journey line keeps step 1 "Diagnosed with multiple myeloma" and step 3 "Cancer returns or stops responding": relapsed/refractory describes her current state, not the original diagnosis.
 "Kite Konnect" (not Kite Connect). "ATC" = Authorized Treatment Center. "Data 360" (not Data Cloud). "anito-cel" lowercase in running text. Keep Data 360 feature names generic and accurate; do not imitate the real Salesforce UI pixel for pixel.
 
 ## Done when
@@ -131,5 +146,7 @@ Snowflake, Cortex, Snowpark, Regeneron, Dr. Ortiz, Tiger Analytics, holdout or c
 3. A code search for Snowflake, Cortex, Regeneron, Ortiz, Tiger, holdout, media and Stalling returns nothing (outside DEMO_SPEC.md).
 3a. Navigation groups match the Navigation section, labels are not truncated, and the active platform group highlights on every step.
 3b. Step 14 animates its 10 sections in order, with step tags and platform colours, and reuses the journey line.
+3c. Step 5 shows the Gold table for every mapped field, all four custom objects with source labels and Maria's example rows, and connectors to Individual; every Gold table from step 4 appears on step 5.
+3d. A code search for "Relapsed multiple myeloma" and for "patient_id" as a display label returns nothing (outside DEMO_SPEC.md).
 4. The README explains how to run the demo locally.
 5. Branch feat/kite-demo-v1 is pushed and a pull request to main is open. Reply with the PR link and a one-paragraph summary of what changed from the Regeneron demo.
